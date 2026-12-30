@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Midnight Stakes</title>
+<meta name="description" content="Walk through a 3D casino with your friends: blackjack, roulette, poker, craps, slots and more on five floors. Free, in the browser, no account. Virtual chips only.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Ccircle%20cx%3D'16'%20cy%3D'16'%20r%3D'15'%20fill%3D'%237a1020'%2F%3E%3Ccircle%20cx%3D'16'%20cy%3D'16'%20r%3D'12.5'%20fill%3D'none'%20stroke%3D'%23f6d98f'%20stroke-width%3D'4'%20stroke-dasharray%3D'6.5%206.6'%2F%3E%3Ccircle%20cx%3D'16'%20cy%3D'16'%20r%3D'8'%20fill%3D'%230d0908'%20stroke%3D'%23e2b965'%2F%3E%3Cpath%20d%3D'M16%2010l4%206-4%206-4-6z'%20fill%3D'%23e2b965'%2F%3E%3C%2Fsvg%3E">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Midnight Stakes">
+<meta property="og:description" content="Walk through a 3D casino with your friends: blackjack, roulette, poker, craps, slots and more on five floors. Free, in the browser, no account. Virtual chips only.">
+<meta property="og:url" content="https://vanago01.github.io/midnight-stakes/">
+<meta property="og:image" content="https://vanago01.github.io/midnight-stakes/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Outfit:wght@400;500;600;700&family=Tilt+Neon&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/play.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="chip-light" cx=".34" cy=".24" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".38" stop-color="#fff" stop-opacity=".06"/><stop offset=".72" stop-color="#000" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient></defs></svg>
+<canvas id="view" tabindex="0" aria-label="Casino floor"></canvas>
+
+<div id="title">
+  <div>
+    <h1>Midnight Stakes</h1>
+    <p>Five floors, sixteen games and stakes from 10 chips to a trillion. Take a seat, dress the part and work your way up, alone or with friends. Virtual chips only, no real money.</p>
+  </div>
+  <div class="go">
+    <div id="loading" role="status"><div><div id="bar"></div></div><span id="load-text">Opening the doors</span></div>
+    <button id="enter" class="gold keyed" hidden>Enter the casino<kbd class="under">Enter</kbd></button>
+    <ul class="keys">
+      <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>walk</li><li><kbd>Shift</kbd>faster</li><li><kbd>Mouse</kbd> or <kbd>←</kbd><kbd>→</kbd>look</li><li><kbd>E</kbd>sit, talk or use</li><li><kbd>Q</kbd>stand up</li><li><kbd>I</kbd>inventory</li><li><kbd>U</kbd>emotes</li><li><kbd>L</kbd>find a table</li><li><kbd>Y</kbd>friends</li><li><kbd>M</kbd>map</li><li><kbd>N</kbd>menu</li>
+    </ul>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <div id="area" aria-live="polite"></div>
+  <div id="fps" hidden></div>
+  <button id="purse" aria-label="Players card" title="Players card (P)"><canvas id="face" width="88" height="88"></canvas><span class="id"><b id="your-name"></b><span class="line"><span class="coin" aria-hidden="true"></span><strong id="chips"></strong><span class="unit">chips</span><span class="star" aria-hidden="true"></span><strong id="status"></strong><span class="unit">Status</span><span id="rank"></span></span></span></button>
+  <button id="quest" aria-expanded="false" aria-controls="quests" title="Quests (J)"><span id="quest-ring"></span><span class="sr">Quests. Now: <span id="quest-name"></span>. <span id="quest-sub"></span></span><i id="quest-dot" hidden></i></button>
+  <button id="strip" aria-live="polite" hidden></button>
+  <aside id="quests" aria-label="Quests" inert><header><h2>Quests</h2><button id="quests-close" class="x" aria-label="Fold away"><i></i><i></i></button></header><div id="quest-list"></div></aside>
+  <nav id="dock" aria-label="Quick menu" hidden></nav>
+  <div id="emotes" role="group" aria-label="Emotes" hidden></div>
+  <div id="cast" aria-hidden="true"></div>
+  <div id="mates" aria-hidden="true"></div>
+  <div id="speech" hidden></div>
+  <div id="held"><div id="level" hidden><i></i></div><div id="hands" hidden></div></div>
+  <div id="plates" aria-hidden="true"></div>
+  <div id="tags" aria-hidden="true"></div>
+  <div id="prize" role="status" hidden><span id="prize-t"></span><div id="prize-n"></div></div>
+  <div id="toast" role="status" hidden></div>
+  <div id="host" hidden><p id="host-text"></p><button id="host-take" class="gold">Take 500 chips</button></div>
+  <div id="tools"><button id="btn-menu" aria-label="Menu"><i></i><i></i><i></i></button></div>
+  <button id="sit" hidden><kbd>E</kbd><span><strong id="sit-name">Press E to sit</strong><span id="sit-seat"></span><span id="sit-sub"></span></span></button>
+  <div id="taken" hidden>This seat is taken</div>
+  <div id="seatbar" hidden><span><strong id="seat-name"></strong><span id="seat-sub"></span></span><span id="limit"><span><small>Min</small><b id="lim-lo"></b></span><span><small>Max</small><b id="lim-hi"></b></span></span><span class="two"><button id="how" title="How to play">Rules</button><button id="stand">Leave</button></span></div>
+  <div id="play" hidden>
+    <div class="top"><div aria-live="polite"><strong id="say"></strong><span id="sub"></span></div><ol id="past" aria-label="Last results, newest first" hidden></ol></div>
+    <div class="deck">
+      <button id="me" aria-label="Players card" title="Players card"><span class="bust"><span id="me-ring"></span><canvas id="me-face" width="120" height="120"></canvas><b id="me-secs" hidden></b></span><span class="id"><strong id="me-name"></strong><span><i class="coin"></i><span id="me-chips"></span></span></span></button>
+      <div id="chips-row" role="group" aria-label="Chips"></div>
+      <div id="bet"><div id="bet-line"><span id="bet-label">Your bet</span><strong id="bet-n"></strong><span id="bet-part" class="meter" hidden><i></i></span></div><div id="bet-tools"></div></div>
+      <div id="acts"></div>
+    </div>
+    <div id="quiet"></div>
+  </div>
+  <div id="look">Click to look around with the mouse</div>
+  <div id="mini-wrap"><canvas id="mini" width="400" height="400" aria-label="Minimap, click for the full map"></canvas><b aria-hidden="true">N</b><kbd class="under">M</kbd></div>
+</div>
+
+<div id="veil" hidden><p id="veil-text"></p></div>
+
+<aside id="studio" aria-label="Your character" hidden></aside>
+
+<aside id="wheel" class="side" aria-label="Prize wheel" hidden>
+  <header><div><h2>Prize wheel</h2><p id="wheel-when"></p></div><button id="wheel-done" class="plain">Done</button></header>
+  <div class="mid"><h3>Prizes and chances</h3><ul id="wheel-prizes"></ul>
+  <p class="small">Each slice is exactly as wide as its chance. The clothing prize is any Common or Classy piece from the Boutique that you do not own yet, each one equally likely. If you own them all, you get 5,000 chips.</p></div>
+  <footer><p id="wheel-result" role="status"></p><button id="wheel-spin" class="gold"><span id="wheel-go">Spin the wheel</span></button><p class="small">One spin every 24 hours.</p></footer>
+</aside>
+
+<div id="welcome" class="panel" hidden><section><header><h2>Welcome in</h2></header><p>The house has a few things for you, to get your night started.</p>
+  <ul class="gifts"><li><b>5,000 chips</b><span>Virtual chips to play with. They are saved as you go.</span></li><li><b>House outfit</b><span>A black jacket, shirt and tie. Change it in the wardrobe.</span></li><li><b>A free drink</b><span>Any drink, at the bar, from a waiter or at your seat.</span></li><li><b>A free wheel spin</b><span>On top of the one you get every 24 hours.</span></li></ul>
+  <div class="field"><label class="lab" for="new-name">Your name, for your players card</label><input type="text" id="new-name" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Up to 16 letters"></div>
+  <p>Your quests show you around: press <kbd>J</kbd>. The buttons on the left open your inventory, emotes, the table finder and your private suite. Every button has its key printed under it.</p><div class="pair"><button class="gold" data-close>Start playing</button></div></section></div>
+<div id="talk" class="panel" hidden><section><header><div><h2 id="talk-name"></h2><p id="talk-role"></p></div><button class="plain" data-close>Close</button></header><blockquote id="talk-line"></blockquote><div id="talk-quest" class="offer"></div><div id="talk-acts" class="pair"></div></section></div>
+<div id="card" class="panel" hidden><section><header><h2>Players card</h2><button class="plain" data-close>Close</button></header>
+  <div class="two-up"><div><div id="pass"></div><p class="small">Your Status comes from the clothes you wear. A material stays yours once you have reached its rank.</p><p class="keys-note">Arrow keys move, <kbd>Enter</kbd> picks.</p></div>
+  <div class="side-tabs"><div class="tabs" role="tablist" aria-label="Players card"><button role="tab" id="tab-look" data-tab="look" aria-controls="card-body">Customise</button><button role="tab" id="tab-stats" data-tab="stats" aria-controls="card-body">Statistics</button><button role="tab" id="tab-medals" data-tab="medals" aria-controls="card-body">Achievements</button></div><div id="card-body" role="tabpanel"></div></div></div></section></div>
+
+<div id="drinks" class="panel" hidden><section class="wide"><header><h2>Drinks menu</h2><button class="plain" data-close>Close</button></header><p id="drinks-note"></p><ul id="drink-list" class="menu"></ul><h3>Smokes</h3><ul id="smoke-list" class="menu"></ul></section></div>
+<div id="map" class="panel" hidden><section><header><div><h2 id="map-name"></h2><p id="map-note"></p></div><div id="map-floors" role="group" aria-label="Floor"></div><button class="plain" data-close>Close</button></header>
+  <div class="atlas"><div class="sheet"><canvas id="plan" aria-label="Floor plan. Every place is also in the list beside it."></canvas><p id="map-none" hidden></p></div><div class="places"><h3>Go to</h3><p id="map-hint"></p><ol id="map-go"></ol></div></div></section></div>
+<div id="bag" class="panel" hidden><section class="full"><header><div><h2>Inventory</h2><p id="bag-sum"></p></div><button class="plain" data-close>Close</button></header>
+  <div id="bag-pocket"></div><div id="bag-slots" class="slots" role="group" aria-label="Type of item"></div><div class="scroll"><div id="bag-grid" class="grid"></div></div><p class="keys-note">Arrow keys move. <kbd>Enter</kbd> puts a piece on, or takes it off again.</p></section></div>
+<div id="fits" class="panel" hidden><section class="full"><header><div><h2>Outfits</h2><p id="fits-sum"></p></div><button class="plain" data-close>Close</button></header><ol id="fits-list"></ol><div class="pair"><button id="mix" class="plain">Surprise me</button><span class="small">Puts something new together from the clothes you own.</span></div></section></div>
+<div id="find" class="panel" hidden><section class="full"><header><div><h2>Find a table</h2><p>Pick one and you are taken to a free seat there.</p></div><button class="plain" data-close>Close</button></header><div class="finder"><div id="find-games" role="group" aria-label="Game"></div><div class="scroll"><ol id="find-list"></ol></div></div><p class="keys-note">Press the number of a table, or move with the arrow keys and press <kbd>Enter</kbd>.</p></section></div>
+<div id="suite" class="panel" hidden><section class="own"><header><div><h2>Private suite</h2><p id="suite-now"></p></div><button class="plain" data-close>Close</button></header><h3>Stakes at your tables</h3><div id="suite-tiers"></div><h3>Who plays with you</h3><div id="suite-who"></div><h3>Friends online</h3><div id="suite-open"></div><div id="suite-go" class="pair"></div></section></div>
+<div id="menu" class="panel" hidden><section class="mid"><header><h2>Menu</h2><button class="plain" data-close>Close</button></header><nav><button data-open="friends">Friends</button><button data-open="bag">Inventory</button><button data-open="find">Find a table</button><button data-open="fits">Outfits</button><button data-open="suite">Private suite</button><button data-open="card">Players card</button><button data-open="map">Map</button><button data-open="quests">Quests</button><button data-open="help">Controls</button><button data-open="settings">Settings</button></nav><div id="page-tools"></div></section></div>
+<div id="friends" class="panel" hidden><section class="own"><header><div><h2>Friends</h2><p id="friends-state" class="net wait" role="status"><i></i><span></span></p></div><button class="plain" data-close>Close</button></header>
+  <div class="mates"><div><div id="friends-invite"><p id="friends-how" class="small"></p></div><p id="friends-me" class="small"></p><ol id="friends-list" hidden></ol></div>
+  <div id="chat"><h3>Chat</h3><ul id="chat-log" role="log" hidden></ul><div id="chat-line"><input id="chat-text" type="text" maxlength="80" autocomplete="off" aria-label="Write something to everyone here" placeholder="Write to everyone here"></div><div id="chat-quick"></div></div></div></section></div>
+<div id="lift" class="panel" hidden><section><header><div><h2>Lift</h2><p>Every floor plays for higher stakes. Tables on floors 2 to 5 have a dress code of 25 Status. Floor 6 is your private suite.</p></div><button class="plain" data-close>Close</button></header><ol id="lift-list"></ol></section></div>
+<div id="rules-guide" class="panel" hidden><section class="wide"><header><h2 id="guide-name"></h2><button class="plain" data-close>Close</button></header><div id="guide-text"></div></section></div>
+<div id="help" class="panel" hidden><section><header><h2>Controls</h2><button class="plain" data-close>Close</button></header>
+  <dl>
+    <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk</dd>
+    <dt><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></dt><dd>Left and right turn the view, up and down walk. In a seat they look around, and at a felt with many bets they move from bet to bet: <kbd>Enter</kbd> puts a chip there.</dd>
+    <dt><kbd>Shift</kbd></dt><dd>Hold to move faster</dd>
+    <dt><kbd>Mouse</kbd></dt><dd>Look around. Click the game first, or hold and drag.</dd>
+    <dt><kbd>Wheel</kbd></dt><dd>Move the camera closer or further away</dd>
+    <dt><kbd>E</kbd></dt><dd>Sit in the highlighted seat, talk to someone, take the lift, spin the prize wheel, or use the wardrobe or the Boutique. In a seat: order a drink.</dd>
+    <dt><kbd>Q</kbd></dt><dd>Stand up</dd>
+    <dt><kbd>I</kbd></dt><dd>Inventory: everything you own, to wear or to use</dd>
+    <dt><kbd>O</kbd></dt><dd>Outfits: change into a saved outfit, or put a new one together</dd>
+    <dt><kbd>U</kbd></dt><dd>Emotes. Then press a number: wave, clap, dance and more. People close by answer you.</dd>
+    <dt><kbd>L</kbd></dt><dd>Find a table: pick a game and stakes, and you are taken to a free seat</dd>
+    <dt><kbd>K</kbd></dt><dd>Private suite: your own tables, alone, with company or with friends</dd>
+    <dt><kbd>Y</kbd></dt><dd>Friends: invite people, see who is here, go to them and chat</dd>
+    <dt><kbd>M</kbd></dt><dd>Map of every floor. Pick a place to go there.</dd>
+    <dt><kbd>J</kbd></dt><dd>Unfold your quests or fold them away. <kbd>C</kbd> claims a reward and the numbers show more about a quest. The gold ring shows how far your current quest is.</dd>
+    <dt><kbd>P</kbd></dt><dd>Players card: your name and look, statistics and achievements. At a table, press <kbd>0</kbd>.</dd>
+    <dt><kbd>N</kbd></dt><dd>Menu. <kbd>H</kbd> opens this list and <kbd>,</kbd> the settings.</dd>
+    <dt><kbd>T</kbd></dt><dd>Talk to Vivian, Marco or Dorian when you are close</dd>
+    <dt><kbd>B</kbd></dt><dd>Order a drink or smokes at the bar or from a waiter</dd>
+    <dt><kbd>F</kbd></dt><dd>Sip your drink</dd>
+    <dt><kbd>G</kbd></dt><dd>Light a cigarette or cigar, then take a drag</dd>
+    <dt><kbd>X</kbd></dt><dd>Put out the cigarette, or give back your glass. At a table, press <kbd>W</kbd>.</dd>
+    <dt><kbd>1</kbd> to <kbd>4</kbd></dt><dd>Pick a chip at a table, or a bet at a slot machine. Every other key is printed under its button.</dd>
+    <dt><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd></dt><dd>While betting: undo the last chips, double the bet, or clear it. <kbd>R</kbd> repeats your last bet and <kbd>A</kbd> goes all in, after asking you.</dd>
+    <dt><kbd>Space</kbd></dt><dd>Deal, spin or roll. During a round it speeds things up. At a slot machine it also stops auto spin.</dd>
+    <dt><kbd>V</kbd></dt><dd>Lean in or sit back at a table or a machine</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Free the mouse pointer, or close what is open. With nothing open it brings up the menu.</dd>
+    <dt><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></dt><dd>In a window, the wardrobe and the Boutique: move from button to button. <kbd>Enter</kbd> presses the one you are on.</dd>
+  </dl>
+  <h3>The clock at the tables</h3>
+  <p>The gold ring round your picture shows how much time is left. You have 15 seconds to bet and 15 for each decision, or 20 at poker. If the time runs out, the round starts with the chips you have put down, or without you. On your turn you stand, check or, if there is a bet to call, fold. Nothing else happens if you miss rounds. The clock stops while a window like this one is open. In Settings you can give yourself 30 seconds or switch it off. When friends play at your table the clock is always on and never stops, and a round starts as soon as everyone has pressed Deal.</p>
+  <h3>Auto spin</h3>
+  <p>At a slot machine you can have 10, 25, 50 or 100 spins played for you, or spin until you stop. It ends by itself after a big win or below an amount of chips you choose, when your chips do not cover the bet, when you open a window and when you get up. The odds are the same as for a spin you start yourself.</p></section></div>
+<div id="settings" class="panel" hidden><section><header><h2>Settings</h2><button class="plain" data-close>Close</button></header>
+  <p class="keys-note">Up and down move, left and right change a setting, <kbd>Space</kbd> switches it on or off.</p>
+  <fieldset><legend>Graphics quality</legend><div class="seg">
+    <label><input type="radio" name="quality" id="q-low" value="low">Low</label><label><input type="radio" name="quality" id="q-medium" value="medium">Medium</label><label><input type="radio" name="quality" id="q-high" value="high">High</label>
+  </div></fieldset>
+  <fieldset><legend>Table timers</legend><div class="seg">
+    <label><input type="radio" name="timer" value="on">On</label><label><input type="radio" name="timer" value="relaxed">Relaxed (30 s)</label><label><input type="radio" name="timer" value="off">Off</label>
+  </div></fieldset>
+  <label class="check"><input type="checkbox" id="fast-on">Fast dealing</label>
+  <h3>Sound</h3>
+  <div class="vol">
+    <div><label class="lab row" for="vol-master"><span>Everything</span><output id="vol-master-out"></output></label><input type="range" id="vol-master" min="0" max="1" step="0.05"></div>
+    <div><label class="lab row" for="vol-music"><span>Lounge music</span><output id="vol-music-out"></output></label><input type="range" id="vol-music" min="0" max="1" step="0.05"></div>
+    <div><label class="lab row" for="vol-crowd"><span>Crowd</span><output id="vol-crowd-out"></output></label><input type="range" id="vol-crowd" min="0" max="1" step="0.05"></div>
+    <div><label class="lab row" for="vol-effects"><span>Cards, chips and machines</span><output id="vol-effects-out"></output></label><input type="range" id="vol-effects" min="0" max="1" step="0.05"></div>
+  </div>
+  <label class="lab row" for="sens"><span>Mouse sensitivity</span><output id="sens-out"></output></label>
+  <input type="range" id="sens" min="0.3" max="2.5" step="0.1">
+  <label class="check"><input type="checkbox" id="fps-on">Show frame rate</label>
+  <h3>Your progress</h3>
+  <p id="record"></p>
+  <p>Your players card has the full statistics. Chips, clothes, outfits, quests, your card, your next wheel spin and results are saved in this browser as you play.</p>
+  <button id="reset" class="plain">Reset progress</button>
+  <div id="reset-row" hidden><p>This sets you back to 5,000 chips and the House outfit. Everything you bought or won, your saved outfits, your looks, your quests, your players card with its achievements, and your results are cleared. Your free drink and free wheel spin come back. It cannot be undone.</p><div class="pair"><button id="reset-yes" class="gold">Reset progress</button><button id="reset-no" class="plain">Keep my progress</button></div></div>
+</section></div>
+<div id="leave" class="panel" hidden><section><header><h2>Leave mid-round?</h2></header><p id="leave-text"></p><div class="pair"><button class="gold" data-close>Keep playing</button><button id="forfeit" class="plain">Give up the bet and stand</button></div></section></div>
+<div id="rules-blackjack" class="panel" hidden><section class="wide"><header><h2>How to play blackjack</h2><button class="plain" data-close>Close</button></header>
+  <p>Get closer to 21 than the dealer without going over. You only play against the dealer, not the other guests.</p>
+  <h3>Card values</h3>
+  <p>Number cards are worth their number. Jack, queen and king are worth 10. An ace is worth 11, or 1 if 11 would take you over 21. A hand where the ace counts as 11 is called soft.</p>
+  <h3>Your turn</h3>
+  <dl><dt>Hit</dt><dd>Take another card.</dd><dt>Stand</dt><dd>Keep what you have.</dd><dt>Double</dt><dd>Double your bet and take exactly one more card. Only on your first two cards, also after a split.</dd><dt>Split</dt><dd>Two cards of the same value become two hands, each with its own bet. You can split up to four times, for five hands. Split aces get one card each.</dd><dt>Insurance</dt><dd>Offered when the dealer shows an ace. Costs half your bet and pays 2 to 1 if the dealer has blackjack.</dd></dl>
+  <h3>The clock</h3>
+  <p>The gold ring round your picture shows how long you have: 15 seconds to bet and 15 for each decision. If the time runs out, the round starts with the chips you have put down, and on your turn you stand. Insurance is declined. You can change the timers in Settings.</p>
+  <h3>The dealer</h3>
+  <p>Draws to 16 and stands on every 17, using six decks. Over 21 is a bust, and everyone still in wins. When the cut card comes out, the dealer washes, riffles, strips and cuts the cards, then burns the first one. The order is an even shuffle: every order of the cards is equally likely, for you and for the house.</p>
+  <h3>What you win</h3>
+  <table><tbody><tr><th>Blackjack: an ace and a 10 on your first two cards</th><td>3 to 2</td></tr><tr><th>Beating the dealer</th><td>1 to 1</td></tr><tr><th>Same total (push)</th><td>Bet returned</td></tr></tbody></table>
+</section></div>
+<div id="rules-roulette" class="panel" hidden><section class="wide"><header><h2>How to play roulette</h2><button class="plain" data-close>Close</button></header>
+  <p>Guess where the ball will land. The wheel has the numbers 1 to 36, plus 0 and 00, and every number is equally likely on every spin.</p>
+  <h3>Placing bets</h3>
+  <p>Pick a chip, then click the felt. Click a number for that number alone, or a line or corner to cover the numbers that touch it. The covered numbers light up. Place as many bets as you like, then press Spin. With the keyboard, move with the arrow keys and press Enter to place a chip.</p>
+  <p>Betting closes after 15 seconds, when the gold ring round your picture is empty. The wheel then spins with the bets you have placed.</p>
+  <h3>What each bet pays</h3>
+  <table><thead><tr><th>Bet</th><th>Covers</th><td>Pays</td></tr></thead><tbody>
+  <tr><th>Straight up</th><th>1 number</th><td>35 to 1</td></tr><tr><th>Split</th><th>2 numbers, on the line between them</th><td>17 to 1</td></tr><tr><th>Street or trio</th><th>3 numbers, a row's outer edge</th><td>11 to 1</td></tr><tr><th>Corner</th><th>4 numbers, where they meet</th><td>8 to 1</td></tr><tr><th>Top line</th><th>0, 00, 1, 2 and 3</th><td>6 to 1</td></tr><tr><th>Six line</th><th>6 numbers, between two streets</th><td>5 to 1</td></tr><tr><th>Dozen or column</th><th>12 numbers</th><td>2 to 1</td></tr><tr><th>Red, black, odd, even, 1 to 18, 19 to 36</th><th>18 numbers</th><td>1 to 1</td></tr></tbody></table>
+  <p>0 and 00 lose all dozens, columns and even-money bets. The table maximum applies to each bet.</p>
+</section></div>
+
+<div id="rules-poker" class="panel" hidden><section class="wide"><header><h2>How to play Texas Hold'em</h2><button class="plain" data-close>Close</button></header>
+  <p>Make the best five-card hand, or get everyone else to fold. You play against the other guests, not the house, and the house takes nothing from the pot.</p>
+  <h3>A hand</h3>
+  <p>Everyone gets two cards that only they can see. Five more are turned over in the middle for everyone: three at once (the flop), then one (the turn), then one (the river). You use the best five of the seven. There is a round of betting before the flop and after each of the three.</p>
+  <h3>Betting</h3>
+  <dl><dt>Blinds</dt><dd>The two players after the dealer button must put in the small and the big blind before the cards are dealt. The button moves one seat every hand.</dd><dt>Check or call</dt><dd>Stay in: for nothing if nobody has bet, or by matching the bet.</dd><dt>Bet or raise</dt><dd>Put in more. The others must match it to stay in. A raise is at least as big as the last one, and there is no upper limit.</dd><dt>Fold</dt><dd>Give up the hand and what you put in.</dd><dt>All in</dt><dd>Everything you brought to the hand. You can only win as much from each player as you put in yourself. The rest goes into a side pot for the others.</dd></dl>
+  <p>You bring your chips to every hand, up to the table maximum. If you stand up in the middle of a hand, you fold. You have 20 seconds for each decision. After that you check, or fold if there is a bet to call. Switch on Stay in to be dealt into every hand.</p>
+  <h3>Hands, best first</h3>
+  <ol class="ranks"><li>Straight flush: five in a row of one suit</li><li>Four of a kind</li><li>Full house: three of a kind and a pair</li><li>Flush: five of one suit</li><li>Straight: five in a row</li><li>Three of a kind</li><li>Two pair</li><li>Pair</li><li>High card</li></ol>
+  <p>If two hands are the same kind, the higher cards win. Equal hands share the pot.</p>
+</section></div>
+<div id="rules-baccarat" class="panel" hidden><section class="wide"><header><h2>How to play baccarat</h2><button class="plain" data-close>Close</button></header>
+  <p>Two hands are dealt, called Player and Banker. Bet on the one that will end closest to 9, or on a tie. The names have nothing to do with you or the house, and you can bet on either.</p>
+  <h3>Counting</h3>
+  <p>An ace is worth 1 and the cards 2 to 9 their number. Tens and picture cards are worth nothing. Only the last digit of the total counts, so 7 and 8 make 5.</p>
+  <h3>The third card</h3>
+  <p>The dealer follows fixed rules, so there is nothing to decide. If either hand has 8 or 9 on two cards, the round ends. Otherwise Player draws on 0 to 5 and stands on 6 or 7. If Player stood, Banker draws on 0 to 5. If Player drew, Banker's choice depends on that card:</p>
+  <table><thead><tr><th>Banker has</th><td>Draws when Player's third card is</td></tr></thead><tbody><tr><th>0, 1 or 2</th><td>Anything</td></tr><tr><th>3</th><td>Anything but an 8</td></tr><tr><th>4</th><td>2 to 7</td></tr><tr><th>5</th><td>4 to 7</td></tr><tr><th>6</th><td>6 or 7</td></tr><tr><th>7</th><td>Never</td></tr></tbody></table>
+  <h3>What you win</h3>
+  <table><tbody><tr><th>Player</th><td>1 to 1</td></tr><tr><th>Banker, after a 5% commission</th><td>0.95 to 1</td></tr><tr><th>Tie</th><td>8 to 1</td></tr><tr><th>Player or Banker when it is a tie</th><td>Bet returned</td></tr></tbody></table>
+  <p>Betting closes after 15 seconds, when the gold ring round your picture is empty. If you have not bet, the round goes on without you.</p>
+  <p>Eight decks are used. The table limits apply to each bet. Parts of a chip in the commission are kept for your next Banker win.</p>
+</section></div>
+<div id="rules-slot" class="panel" hidden><section class="wide"><header><h2>How to play the slots</h2><button class="plain" data-close>Close</button></header>
+  <p>Pick a bet and press Spin. You win when the same symbol is on at least three reels in a row, starting from the left. It can be in any of the three rows, which makes 243 ways. If a symbol is on one reel twice, both count.</p>
+  <h3 id="pay-name"></h3>
+  <table><thead><tr><th>Symbol</th><td>3 reels</td><td>4 reels</td><td>5 reels</td></tr></thead><tbody id="pay-rows"></tbody></table>
+  <p>The gold star is wild and stands in for all of these. It is on the three middle reels.</p>
+  <h3>Auto spin</h3>
+  <p>Choose 10, 25, 50 or 100 spins, or spin until you stop. Press Stop or Space at any time. You can also have it stop after a win of 10 times your bet or more, or below an amount of chips. Quick spin makes every spin shorter. Neither changes the odds.</p>
+  <h3>Free spins</h3>
+  <p id="pay-free"></p>
+  <h3>Grand jackpot</h3>
+  <p id="pay-jack"></p>
+  <h3>The odds</h3>
+  <p id="pay-return"></p>
+  <p>Every spin is a fresh random draw. A machine is never due for a win.</p>
+</section></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
